@@ -163,3 +163,11 @@ main { max-width: 960px; }
 .door { transition: transform .15s ease, box-shadow .15s ease; }
 .door:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(20,32,28,.08); }
 section, .card { scroll-margin-top: 12px; }
+.tracker { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; margin: 0 0 18px; }
+.tracker-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tracker-head span { color: var(--muted); font-size: .88rem; }
+.tracker-steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
+.tstep { flex: 1 1 160px; display: flex; gap: 9px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--muted); font-weight: 600; }
+.tstep.on { background: var(--ok-bg); border-color: #bfe3d6; color: var(--accent-dark); }
+.tdot { width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .8rem; font-weight: 800; flex: none; }
+.tstep.on .tdot { background: var(--accent); color: #fff; }

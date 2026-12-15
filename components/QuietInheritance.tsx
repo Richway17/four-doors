@@ -127,7 +127,7 @@ export default function QuietInheritance() {
       }
       setEvents([]);
       log(`Vault sealed: ${parsed.toLocaleString()} ${asset}, check-in every ${intervalDays} days, 2-of-3 guardians.`);
-      setActionMessage("Vault sealed (simulated shielded deposit, Tier 1). Beneficiary Pay Address is real and SDK-validated.");
+      setActionMessage("Vault sealed (simulated shielded deposit, Tier 1). Beneficiary Pay Address is real and SDK-validated."); window.dispatchEvent(new Event("fd:sealed"));
     } finally {
       setBusy(null);
     }
@@ -140,7 +140,7 @@ export default function QuietInheritance() {
     try {
       const result = await releaseVault(vault);
       setVault(result.vault);
-      setCertificate(result.certificate);
+      setCertificate(result.certificate); window.dispatchEvent(new Event("fd:released"));
       log("Funds released privately (simulated Tier 1). Certificate generated.");
       if (sealed) {
         setOpenedLetter(await openLetter(sealed.cipherB64, sealed.key));
@@ -172,7 +172,7 @@ export default function QuietInheritance() {
       const parsed = Number(amount) > 0 ? Number(amount) : 5000;
       let v = createVault({ asset, amount: parsed, beneficiaryAddress: addr.trim(), intervalDays });
       setVault(v); setCertificate(null); setEvents([]);
-      log("Rehearsal started. Vault sealed.");
+      log("Rehearsal started. Vault sealed."); window.dispatchEvent(new Event("fd:sealed"));
       await new Promise((r) => setTimeout(r, 1400));
       v = advanceDays(v, intervalDays); setVault(v);
       log("Owner missed the check-in. Grace period started.");
@@ -184,7 +184,7 @@ export default function QuietInheritance() {
       log("Two guardians confirmed, without seeing the amount.");
       await new Promise((r) => setTimeout(r, 1400));
       const result = await releaseVault(v);
-      setVault(result.vault); setCertificate(result.certificate);
+      setVault(result.vault); setCertificate(result.certificate); window.dispatchEvent(new Event("fd:released"));
       log("Rehearsal complete: released with certificate.");
       setActionMessage("Rehearsal complete. This is exactly what your family would experience, with no real funds moved.");
     } catch (e) {

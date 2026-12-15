@@ -1,6 +1,7 @@
 import PayAddressPanel from "@/components/PayAddressPanel";
 import QuietInheritance from "@/components/QuietInheritance";
 import JudgeTour from "@/components/JudgeTour";
+import TrackerStrip from "@/components/TrackerStrip";
 
 const COMPETITORS = [
   {
@@ -71,10 +72,22 @@ export default function Home() {
         </ul>
       </header>
       <JudgeTour />
+      <TrackerStrip />
 
       <section id="demo" aria-label="Live demo">
         <PayAddressPanel />
         <QuietInheritance />
+      </section>
+
+      <section className="card" aria-labelledby="use-heading">
+        <p className="eyebrow">How to use it</p>
+        <h2 id="use-heading">Three steps, two minutes</h2>
+        <div className="steps" style={{gridTemplateColumns: 'repeat(3, 1fr)'}}>
+          <div><strong>Step 1 · Create your Pay Address</strong>Tap "Create demo Pay Address". The real AnomaPay SDK generates your private receiving identity in your browser.</div>
+          <div><strong>Step 2 · Seal your vault</strong>Pick a beneficiary, set a check-in timer (30, 90 or 180 days), add a sealed letter if you want. Your vault is locked.</div>
+          <div><strong>Step 3 · Live your life</strong>Check in to prove you are fine. If you ever cannot, grace protects you first, guardians confirm, and your family receives privately with proof.</div>
+        </div>
+        <p className="muted">Try the safety paths too: release early and watch it get blocked. Pause the vault. Replace a guardian. Verify a certificate digest yourself. Everything on this page works.</p>
       </section>
 
       <section className="card" id="how" aria-label="How it works">
