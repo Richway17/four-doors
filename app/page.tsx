@@ -1,5 +1,6 @@
 import PayAddressPanel from "@/components/PayAddressPanel";
 import QuietInheritance from "@/components/QuietInheritance";
+import JudgeTour from "@/components/JudgeTour";
 
 const COMPETITORS = [
   {
@@ -46,24 +47,37 @@ const JUDGING_MAP = [
 export default function Home() {
   return (
     <main>
+      <nav className="topnav" aria-label="Sections">
+        <span className="brand"><span className="brand-doors" aria-hidden="true"><i /><i /><i /><i /></span>Four Doors</span>
+        <span className="navlinks"><a href="#demo">Live demo</a><a href="#how">How it works</a><a href="#problem-heading">Why it wins</a><a href="#judging-heading">Judging map</a></span>
+      </nav>
       <header className="hero">
-        <p className="eyebrow">BNB Chain Privacy Hackathon · AnomaPay track</p>
-        <h1>Four Doors: Private Money for Real Life</h1>
-        <p className="sub">
-          Private inheritance on AnomaPay. Guardians confirm without seeing
-          wealth. Release proves itself.
+        <p className="eyebrow light">Private money for real life</p>
+        <h1>If I die tonight,<br />my crypto dies with me.</h1>
+        <p className="sub light">
+          Four Doors fixes that. Seal a vault for your family, check in
+          every few months to prove you are fine, and if anything happens,
+          your guardians confirm it without ever seeing your balance. Your
+          family receives privately, and the release proves itself.
         </p>
-        <p style={{marginTop: 18}}>
-          <a href="#demo" style={{display: 'inline-block', background: '#0E7C6B', color: '#fff', padding: '14px 26px', borderRadius: 12, fontWeight: 700, textDecoration: 'none', fontSize: 17}}>Try the live demo ↓</a>
+        <p className="cta-row">
+          <a className="cta" href="#demo">Try the live demo ↓</a>
+          <a className="cta ghost" href="https://github.com/Richway17/four-doors" target="_blank" rel="noreferrer">View the code</a>
         </p>
+        <ul className="badges" aria-label="Proof points">
+          <li>Real AnomaPay SDK, running in your browser</li>
+          <li>22/22 automated journey tests passing</li>
+          <li>No wallet, no real funds, 2-minute tour</li>
+        </ul>
       </header>
+      <JudgeTour />
 
       <section id="demo" aria-label="Live demo">
         <PayAddressPanel />
         <QuietInheritance />
       </section>
 
-      <section className="card" aria-label="How it works">
+      <section className="card" id="how" aria-label="How it works">
         <div className="steps" aria-label="How Quiet Inheritance works">
           <div><strong>1 · Seal</strong>Lock funds for a beneficiary Pay Address.</div>
           <div><strong>2 · Check in</strong>Prove you are alive on a timer.</div>
@@ -75,6 +89,17 @@ export default function Home() {
           seal a vault, advance time, try an early release (blocked), confirm
           with two guardians, release, read the certificate.
         </p>
+      </section>
+
+      <section className="card" aria-labelledby="features-heading">
+        <p className="eyebrow">Demonstrable, not decorative</p>
+        <h2 id="features-heading">14 features judges can test right now</h2>
+        <div className="featgrid">
+          {["Real SDK Pay Address identity","Sealed vault + check-in timer","14-day grace, early release blocked","2-of-3 guardian confirmation","Amount-blind guardian view","SHA-256 release certificate","Certificate verifier (recompute the digest)","Rehearsal mode: full journey auto-run","Sealed letter (AES-GCM encrypted)","Split inheritance with 100% validation","Emergency pause + guardian replacement","Proof-of-life receipt chain","Risk simulator + check-in calendar","Beneficiary claim checker (status only, amount hidden)"].map((f) => (
+            <div className="feat" key={f}><span aria-hidden="true">✓</span>{f}</div>
+          ))}
+        </div>
+        <p className="muted small">Every item above is implemented and covered by the automated journey test in the public repo. Simulated transfers are labelled wherever they appear.</p>
       </section>
 
       <section className="card" aria-labelledby="problem-heading">

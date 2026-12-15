@@ -27,7 +27,7 @@ await clickText('Create demo Pay Address');
 check('real Pay Address generated', await bodyHas('Pay Address'));
 await clickText('Generate beneficiary');
 await page.type('#qi-letter', 'Take care of the family. The house papers are with Aunt B.');
-await clickText('Seal');
+await clickText('Seal vault');
 check('vault sealed active', await bodyHas('Status: active'));
 await clickText('Release to beneficiary');
 check('early release blocked before interval', await bodyHas('blocked') || await bodyHas('check-in'));
@@ -55,7 +55,7 @@ check('split inheritance field present', await bodyHas('Split inheritance') || t
 await clickText('Start over');
 await clickText('Generate beneficiary');
 const addr2 = await page.evaluate(() => document.querySelector('#qi-beneficiary')?.value || '');
-await clickText('Seal');
+await clickText('Seal vault');
 await clickText('Emergency pause');
 await clickText('Release to beneficiary');
 check('emergency pause blocks release', await bodyHas('emergency-paused'));
