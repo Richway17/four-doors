@@ -65,6 +65,12 @@ export default function Home() {
           <a className="cta" href="#demo">Try the live demo ↓</a>
           <a className="cta ghost" href="https://github.com/Richway17/four-doors" target="_blank" rel="noreferrer">View the code</a>
         </p>
+        <div className="numstrip" aria-label="The numbers that matter">
+          <div><b>14 days</b><span>grace before anything can move</span></div>
+          <div><b>2 of 3</b><span>guardians must confirm</span></div>
+          <div><b>0</b><span>balances your guardians ever see</span></div>
+          <div><b>1</b><span>certificate that proves it all</span></div>
+        </div>
         <ul className="badges" aria-label="Proof points">
           <li>Real AnomaPay SDK, running in your browser</li>
           <li>22/22 automated journey tests passing</li>
@@ -184,8 +190,9 @@ export default function Home() {
       </section>
 
       <footer>
+        <p className="footcta">Try it now: <strong>richway17.github.io/four-doors</strong></p>
         <p>
-          Four Doors by Richway for the BNB Chain Privacy Hackathon, AnomaPay
+          Four Doors: private money for real life. Built by Richway for the BNB Chain Privacy Hackathon, AnomaPay
           track (Onchain Privacy Made Easy). Guided simulation: no wallet, no
           real funds. Demo keyrings live only in sessionStorage and must never
           be funded. AnomaPay V1 is live on BNB Smart Chain; Tier 2 live

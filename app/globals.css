@@ -171,3 +171,9 @@ section, .card { scroll-margin-top: 12px; }
 .tstep.on { background: var(--ok-bg); border-color: #bfe3d6; color: var(--accent-dark); }
 .tdot { width: 24px; height: 24px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .8rem; font-weight: 800; flex: none; }
 .tstep.on .tdot { background: var(--accent); color: #fff; }
+.numstrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 24px 0 4px; }
+@media (max-width: 640px) { .numstrip { grid-template-columns: repeat(2, 1fr); } }
+.numstrip div { border: 1px solid rgba(255,255,255,.22); border-radius: 12px; padding: 12px 14px; }
+.numstrip b { display: block; font-size: 1.5rem; color: #8fe3c8; }
+.numstrip span { font-size: .82rem; color: #cfe8de; }
+.footcta { font-size: 1.05rem; color: var(--ink); }
