@@ -81,3 +81,15 @@ Automated browser test (`scripts/test-journey.mjs`, puppeteer-core + headless Ch
 - PASS simulated transfer labelled honestly
 
 Safety states verified visually in high-resolution captures (docs/screenshots/5-8): sealed vault, grace-period block, release certificate, early-release refusal. The shielded transfer remains Tier 1 simulated and labelled; Tier 2 live transfer awaits organiser endpoint access (request drafted in TIER2_REQUEST.md for Dec 22 office hours).
+
+## Standout features — 2026-12-15 22:20 WAT
+
+Added five demonstrable features, all covered by the journey test (now **14 passed, 0 failed**):
+
+1. **Rehearsal mode** — one click runs the full family journey automatically (seal, missed check-in, grace, guardian confirmation, release, certificate) with no funds moved.
+2. **Guardian view simulator** — "See what Guardian A sees" shows the exact amount-blind alert a guardian receives: no amount, no beneficiary, no balance.
+3. **Certificate verifier** — anyone can recompute the SHA-256 digest from the certificate fields in the browser; tampering fails verification.
+4. **Check-in calendar** — next three check-in due dates plus the grace-end date, computed from the seal date.
+5. **Vault activity timeline** — every vault event logged in order, from seal to release.
+
+Evidence: docs/screenshots/9-guardian-simulator.png, docs/screenshots/10-certificate-verifier.png. All Tier 1 honesty labels unchanged.

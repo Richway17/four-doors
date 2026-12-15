@@ -232,3 +232,36 @@ export async function releaseVault(
 export function cancelVault(vault: Vault): Vault {
   return { ...vault, status: "cancelled" };
 }
+
+/** Recompute a certificate digest from its fields and compare. Real SHA-256. */
+export async function verifyCertificate(input: {
+  beneficiaryAddress: string;
+  asset: string;
+  amount: number;
+  guardiansConfirmed: number;
+  threshold: number;
+  releasedAt: string;
+  digest: string;
+}): Promise<boolean> {
+  const payload = [
+    "four-doors-quiet-inheritance-release-v1",
+    input.beneficiaryAddress,
+    input.asset,
+    String(input.amount),
+    String(input.guardiansConfirmed),
+    String(input.threshold),
+    input.releasedAt,
+  ].join("|");
+  const recomputed = await sha256Hex(payload);
+  return recomputed === input.digest.trim().toLowerCase();
+}
+
+/** The next check-in due dates from a base date, plus the grace end date. */
+export function checkInCalendar(base: Date, intervalDays: number, count = 3) {
+  const due: Date[] = [];
+  for (let i = 1; i <= count; i++) {
+    due.push(new Date(base.getTime() + i * intervalDays * 86400000));
+  }
+  const graceEnd = new Date(due[0].getTime() + GRACE_DAYS * 86400000);
+  return { due, graceEnd };
+}

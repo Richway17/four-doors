@@ -6,12 +6,14 @@ import {
   advanceDays,
   canRelease,
   cancelVault,
+  checkInCalendar,
   confirmedCount,
   createVault,
   daysRemaining,
   ownerCheckIn,
   releaseVault,
   toggleGuardian,
+  verifyCertificate,
   type ReleaseCertificate,
   type Vault,
 } from "@/lib/inheritance";
@@ -52,6 +54,12 @@ export default function QuietInheritance() {
   const [formError, setFormError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [events, setEvents] = useState<string[]>([]);
+  const [guardianSim, setGuardianSim] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<string | null>(null);
+  const [rehearsing, setRehearsing] = useState(false);
+  const log = (msg: string) =>
+    setEvents((prev) => [...prev, `Day ${prev.length} · ${msg}`]);
 
   const releaseCheck = useMemo(() => (vault ? canRelease(vault) : null), [vault]);
 
@@ -87,6 +95,8 @@ export default function QuietInheritance() {
       await new Promise((r) => setTimeout(r, 700));
       setVault(createVault({ asset, amount: parsed, beneficiaryAddress: beneficiary.trim(), intervalDays }));
       setCertificate(null);
+      setEvents([]);
+      log(`Vault sealed: ${parsed.toLocaleString()} ${asset}, check-in every ${intervalDays} days, 2-of-3 guardians.`);
       setActionMessage("Vault sealed (simulated shielded deposit, Tier 1). Beneficiary Pay Address is real and SDK-validated.");
     } finally {
       setBusy(null);
@@ -101,11 +111,52 @@ export default function QuietInheritance() {
       const result = await releaseVault(vault);
       setVault(result.vault);
       setCertificate(result.certificate);
+      log("Funds released privately (simulated Tier 1). Certificate generated.");
       setActionMessage("Released privately to the beneficiary Pay Address (simulated transfer, Tier 1). Certificate generated below.");
     } catch (e) {
       setActionMessage(e instanceof Error ? e.message : "Release failed");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function handleVerify() {
+    if (!certificate) return;
+    const ok = await verifyCertificate(certificate);
+    setVerifyResult(ok
+      ? "Verified: the SHA-256 digest recomputes exactly from the certificate fields. Nothing was altered."
+      : "Verification failed: the digest does not match the certificate fields.");
+  }
+
+  async function runRehearsal() {
+    if (rehearsing) return;
+    setRehearsing(true);
+    setFormError(null);
+    try {
+      const addr = beneficiary || (await generateBeneficiaryAddress());
+      setBeneficiary(addr);
+      const parsed = Number(amount) > 0 ? Number(amount) : 5000;
+      let v = createVault({ asset, amount: parsed, beneficiaryAddress: addr.trim(), intervalDays });
+      setVault(v); setCertificate(null); setEvents([]);
+      log("Rehearsal started. Vault sealed.");
+      await new Promise((r) => setTimeout(r, 1400));
+      v = advanceDays(v, intervalDays); setVault(v);
+      log("Owner missed the check-in. Grace period started.");
+      await new Promise((r) => setTimeout(r, 1400));
+      v = advanceDays(v, 14); setVault(v);
+      log("Grace period ended with no owner return.");
+      await new Promise((r) => setTimeout(r, 1400));
+      v = toggleGuardian(v, "g1"); v = toggleGuardian(v, "g2"); setVault(v);
+      log("Two guardians confirmed, without seeing the amount.");
+      await new Promise((r) => setTimeout(r, 1400));
+      const result = await releaseVault(v);
+      setVault(result.vault); setCertificate(result.certificate);
+      log("Rehearsal complete: released with certificate.");
+      setActionMessage("Rehearsal complete. This is exactly what your family would experience, with no real funds moved.");
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "Rehearsal failed");
+    } finally {
+      setRehearsing(false);
     }
   }
 
@@ -166,6 +217,10 @@ export default function QuietInheritance() {
           <button className="btn primary" onClick={handleSeal} disabled={busy !== null}>
             {busy === "sealing" ? "Sealing vault…" : "Seal vault (simulated deposit)"}
           </button>
+          <button className="btn" onClick={runRehearsal} disabled={rehearsing || busy !== null}>
+            {rehearsing ? "Rehearsal running…" : "Run full rehearsal (90 seconds, no funds)"}
+          </button>
+          <p className="muted small">Rehearsal walks your family through the whole journey automatically: seal, missed check-in, grace, guardian confirmation, release, certificate.</p>
           <p className="muted small">Guided simulation. No wallet, no real funds. The Pay Address is real; the deposit is simulated until Tier 2 endpoint access.</p>
         </div>
       )}
@@ -187,13 +242,13 @@ export default function QuietInheritance() {
 
           <h3>Step 2 · Prove you are alive, or let time pass</h3>
           <div className="row">
-            <button className="btn primary" onClick={() => { setVault(ownerCheckIn(vault)); setActionMessage("Check-in recorded. Timer reset, guardian confirmations cleared."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
+            <button className="btn primary" onClick={() => { setVault(ownerCheckIn(vault)); log("Owner checked in. Timer reset, confirmations cleared."); setActionMessage("Check-in recorded. Timer reset, guardian confirmations cleared."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
               Owner check-in
             </button>
             <button className="btn" onClick={() => setVault(advanceDays(vault, 7))} disabled={vault.status === "released" || vault.status === "cancelled"}>
               Demo: +7 days
             </button>
-            <button className="btn" onClick={() => setVault(advanceDays(vault, 30))} disabled={vault.status === "released" || vault.status === "cancelled"}>
+            <button className="btn" onClick={() => { const v = advanceDays(vault, 30); setVault(v); log(v.status === "grace" ? "30 days passed. Check-in missed: grace period started, guardians alerted." : "30 days passed."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
               Demo: +30 days
             </button>
             <button className="btn danger" onClick={() => { setVault(cancelVault(vault)); setActionMessage("Vault cancelled by the owner. Nothing was released."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
@@ -211,13 +266,27 @@ export default function QuietInheritance() {
             {vault.guardians.map((g) => (
               <li key={g.id}>
                 <span>{g.name}</span>
-                <button className="btn small" onClick={() => setVault(toggleGuardian(vault, g.id))} disabled={vault.status === "released" || vault.status === "cancelled"}>
+                <button className="btn small" onClick={() => { setVault(toggleGuardian(vault, g.id)); log(`${g.name} ${g.confirmed ? "withdrew confirmation" : "confirmed the missed check-in"}.`); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
                   {g.confirmed ? "Confirmed ✓ (tap to undo)" : "Confirm missed check-in"}
                 </button>
               </li>
             ))}
           </ul>
           <p className="muted">{confirmedCount(vault)} of {vault.threshold} required confirmations.</p>
+          <div className="row">
+            {vault.guardians.map((g) => (
+              <button key={g.id} className="btn small" onClick={() => setGuardianSim(guardianSim === g.id ? null : g.id)}>
+                See what {g.name.split(" (")[0]} sees
+              </button>
+            ))}
+          </div>
+          {guardianSim && (
+            <div className="viewbox" role="status">
+              <p><strong>Guardian alert (simulated delivery, Tier 1):</strong></p>
+              <p>"A vault owner has missed their check-in and the grace period has {vault.status === "grace" && vault.graceDaysElapsed >= vault.graceDays ? "ended" : "started"}. Please confirm only if you believe the owner cannot return. You will never be shown the amount, the beneficiary, or the owner's wealth."</p>
+              <p className="muted small">That is the entire guardian view. No amount. No beneficiary. No balance. Amount-blind by design.</p>
+            </div>
+          )}
 
           <h3>Step 4 · Private release</h3>
           {releaseCheck && !releaseCheck.ok && <p className="state warn" role="status">{releaseCheck.reason}</p>}
@@ -238,6 +307,30 @@ export default function QuietInheritance() {
                 <dt>SHA-256 digest</dt><dd className="mono">{truncateMiddle(certificate.digest, 16)}</dd>
               </dl>
               <p className="muted small">{certificate.note}</p>
+            </div>
+          )}
+
+          <h3>Check-in calendar</h3>
+          <p className="muted">
+            Next check-ins due: {checkInCalendar(new Date(vault.sealedAt), vault.intervalDays).due.map((d) => d.toLocaleDateString()).join(" · ")}.
+            If the first is missed, grace ends {checkInCalendar(new Date(vault.sealedAt), vault.intervalDays).graceEnd.toLocaleDateString()}.
+          </p>
+
+          {certificate && (
+            <div>
+              <h3>Verify this certificate</h3>
+              <p className="muted">Anyone can recompute the SHA-256 digest from the certificate fields. If one digit changed, verification fails.</p>
+              <button className="btn" onClick={handleVerify}>Recompute and verify digest</button>
+              {verifyResult && <p className="state ok" role="status">{verifyResult}</p>}
+            </div>
+          )}
+
+          {events.length > 0 && (
+            <div>
+              <h3>Vault activity timeline</h3>
+              <ol className="timeline">
+                {events.map((e, i) => (<li key={i}>{e}</li>))}
+              </ol>
             </div>
           )}
 

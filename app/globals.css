@@ -113,3 +113,5 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); 
 hr { border: none; border-top: 1px solid var(--line); margin: 22px 0; }
 footer { color: var(--muted); font-size: 0.88rem; margin-top: 32px; }
 a { color: var(--accent-dark); }
+.timeline { margin: 8px 0 16px; padding-left: 22px; }
+.timeline li { margin: 4px 0; color: var(--muted, #5b6b62); }
