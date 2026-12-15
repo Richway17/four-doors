@@ -50,32 +50,32 @@ export default function Home() {
         <p className="eyebrow">BNB Chain Privacy Hackathon · AnomaPay track</p>
         <h1>Four Doors: Private Money for Real Life</h1>
         <p className="sub">
-          On a public chain, anyone who knows your address can see your
-          balance, your history and who pays you. That breaks remittances,
-          source payments, inheritance and creator income. Four Doors fixes
-          four scarce privacy problems on AnomaPay, led by the hardest one.
+          Private inheritance on AnomaPay. Guardians confirm without seeing
+          wealth. Release proves itself.
         </p>
-        <p className="advantage">
-          Quiet Inheritance is the only inheritance flow where guardians can
-          confirm without seeing wealth, and release proves itself without
-          exposing history.
+        <p style={{marginTop: 18}}>
+          <a href="#demo" style={{display: 'inline-block', background: '#0E7C6B', color: '#fff', padding: '14px 26px', borderRadius: 12, fontWeight: 700, textDecoration: 'none', fontSize: 17}}>Try the live demo ↓</a>
         </p>
+      </header>
+
+      <section id="demo" aria-label="Live demo">
+        <PayAddressPanel />
+        <QuietInheritance />
+      </section>
+
+      <section className="card" aria-label="How it works">
         <div className="steps" aria-label="How Quiet Inheritance works">
           <div><strong>1 · Seal</strong>Lock funds for a beneficiary Pay Address.</div>
           <div><strong>2 · Check in</strong>Prove you are alive on a timer.</div>
           <div><strong>3 · Release</strong>Grace plus guardians, then private release.</div>
           <div><strong>4 · Prove</strong>A certificate proves correct release.</div>
         </div>
-        <p className="muted">
+        <p className="muted" style={{marginTop: 14}}>
           <strong>Judge path (2 minutes):</strong> create a demo Pay Address,
-          generate a beneficiary address, seal a vault, advance time past the
-          interval, try an early release (blocked), confirm with two
-          guardians, release, and read the certificate.
+          seal a vault, advance time, try an early release (blocked), confirm
+          with two guardians, release, read the certificate.
         </p>
-      </header>
-
-      <PayAddressPanel />
-      <QuietInheritance />
+      </section>
 
       <section className="card" aria-labelledby="problem-heading">
         <p className="eyebrow">Problem first</p>
