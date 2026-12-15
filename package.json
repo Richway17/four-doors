@@ -12,6 +12,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "puppeteer-core": "^26.2.0",
     "typescript": "^7.0.2"
   },
   "engines": {

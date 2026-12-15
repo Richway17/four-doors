@@ -144,3 +144,10 @@ AnomaPay V1 is live on BNB Smart Chain. Shielded ERC20 transfers are visible onl
 ## License
 
 Hackathon entry. AnomaPay SDK is Apache-2.0.
+
+## Verification (reproducible)
+
+- SDK identity test: `npm run test:sdk` — 12/12 assertions pass (init, Pay Address generation, CRC32 tamper rejection, decode round-trip, keyring round-trip). Raw outputs in TEST_LOG.md.
+- End-to-end journey test: `node scripts/test-journey.mjs` — 10/10 checks pass: seal, early-release block, grace-period block, 2-of-2 guardian confirmation, release certificate with SHA-256 digest, honest simulated-transfer labelling.
+- High-resolution evidence captures in docs/screenshots/ (sealed vault, grace block, certificate, early-release refusal).
+- Tier 2 (live shielded transfer) is pending organiser endpoint access; the request is drafted in TIER2_REQUEST.md. Until then the transfer is simulated and labelled as such everywhere it appears.

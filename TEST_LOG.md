@@ -64,3 +64,20 @@ npm run build
 - npm run typecheck: passed (tsc --noEmit, no errors).
 - npm run build: production build passed with webpack (Next.js 16 requires explicit --webpack when a webpack config enables asyncWebAssembly; build script updated accordingly). Route / prerendered static.
 Limitations unchanged: shielded deposit, private release transfer and guardian alert delivery remain simulated and labelled; live mint/transfer/burn needs Tier 2 backend/indexer/Envio credentials via organisers.
+
+## End-to-end journey test — 2026-12-15 22:05 WAT
+
+Automated browser test (`scripts/test-journey.mjs`, puppeteer-core + headless Chrome) against the static export of the current build. Result: **10 passed, 0 failed**.
+
+- PASS page loads with demo section
+- PASS SDK panel present
+- PASS real Pay Address generated
+- PASS vault sealed active
+- PASS early release blocked before interval
+- PASS grace period blocks release
+- PASS 2 of 2 confirmations reached
+- PASS release certificate generated
+- PASS SHA-256 digest present
+- PASS simulated transfer labelled honestly
+
+Safety states verified visually in high-resolution captures (docs/screenshots/5-8): sealed vault, grace-period block, release certificate, early-release refusal. The shielded transfer remains Tier 1 simulated and labelled; Tier 2 live transfer awaits organiser endpoint access (request drafted in TIER2_REQUEST.md for Dec 22 office hours).
