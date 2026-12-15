@@ -4,6 +4,24 @@
 
 Four Doors is a private money suite for the BNB Chain Privacy Hackathon (AnomaPay track: Onchain Privacy Made Easy), built by Richway. The flagship, Quiet Inheritance, solves private crypto inheritance. Three supporting doors cover family remittance pressure, anonymous source payments, and creator payouts with proof.
 
+## Live links
+
+- **Live app:** https://four-doors-tawny.vercel.app
+- **Code:** https://github.com/Richway17/four-doors
+- **Demo video:** coming with the X launch post (in production)
+
+## Screenshots from the live app
+
+Captured 15 December 2026 during an end-to-end verification run of the deployed app (full judge path passed: Pay Address generation, vault seal, grace period with early release blocked, guardian confirmations, release certificate).
+
+| Real SDK Pay Address | Sealed vault |
+| --- | --- |
+| ![Pay Address](docs/screenshots/1-pay-address.png) | ![Sealed vault](docs/screenshots/2-sealed-vault.png) |
+
+| Grace period, early release blocked | Release certificate |
+| --- | --- |
+| ![Grace blocked](docs/screenshots/3-grace-blocked.png) | ![Release certificate](docs/screenshots/4-release-certificate.png) |
+
 ## The problem
 
 On a public chain, anyone who knows your address can see your balance, your history, your senders and your timing. That breaks real life:
