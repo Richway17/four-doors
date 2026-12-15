@@ -1,0 +1,263 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { checkPayAddress, generateBeneficiaryAddress, truncateMiddle } from "@/lib/anoma";
+import {
+  advanceDays,
+  canRelease,
+  cancelVault,
+  confirmedCount,
+  createVault,
+  daysRemaining,
+  ownerCheckIn,
+  releaseVault,
+  toggleGuardian,
+  type ReleaseCertificate,
+  type Vault,
+} from "@/lib/inheritance";
+
+type View = "owner" | "beneficiary" | "guardian" | "public";
+
+const VIEW_COPY: Record<View, { title: string; sees: string[]; hidden: string[] }> = {
+  owner: {
+    title: "Owner sees",
+    sees: ["Vault amount and asset", "Beneficiary Pay Address", "Guardian list and timer"],
+    hidden: ["Nothing about the vault is hidden from the owner"],
+  },
+  beneficiary: {
+    title: "Beneficiary sees",
+    sees: ["That a vault exists for their Pay Address", "Release certificate after release"],
+    hidden: ["Amount before release", "Owner's other balances and history"],
+  },
+  guardian: {
+    title: "Guardian sees",
+    sees: ["A missed check-in alert", "A confirm / do-not-confirm choice"],
+    hidden: ["Vault amount", "Beneficiary identity details", "Owner's wealth"],
+  },
+  public: {
+    title: "Public explorer sees",
+    sees: ["AnomaPay shielded pool total (public by design)"],
+    hidden: ["Who owns what inside the pool", "Sender, receiver and amount of shielded transfers"],
+  },
+};
+
+export default function QuietInheritance() {
+  const [vault, setVault] = useState<Vault | null>(null);
+  const [certificate, setCertificate] = useState<ReleaseCertificate | null>(null);
+  const [view, setView] = useState<View>("owner");
+  const [asset, setAsset] = useState("USDT");
+  const [amount, setAmount] = useState("5000");
+  const [intervalDays, setIntervalDays] = useState(90);
+  const [beneficiary, setBeneficiary] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const releaseCheck = useMemo(() => (vault ? canRelease(vault) : null), [vault]);
+
+  async function handleGenerateBeneficiary() {
+    setBusy("beneficiary");
+    setFormError(null);
+    try {
+      setBeneficiary(await generateBeneficiaryAddress());
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "SDK generation failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleSeal() {
+    setFormError(null);
+    setActionMessage(null);
+    const parsed = Number(amount);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setFormError("Enter an amount greater than zero.");
+      return;
+    }
+    setBusy("sealing");
+    try {
+      const check = await checkPayAddress(beneficiary);
+      if (!check.valid) {
+        setFormError(`Beneficiary address rejected by the SDK validator: ${check.reason}`);
+        return;
+      }
+      // Simulated shielded deposit (Tier 1). The address above is real and
+      // SDK-validated; the deposit itself needs Tier 2 endpoint access.
+      await new Promise((r) => setTimeout(r, 700));
+      setVault(createVault({ asset, amount: parsed, beneficiaryAddress: beneficiary.trim(), intervalDays }));
+      setCertificate(null);
+      setActionMessage("Vault sealed (simulated shielded deposit, Tier 1). Beneficiary Pay Address is real and SDK-validated.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRelease() {
+    if (!vault) return;
+    setBusy("releasing");
+    setActionMessage(null);
+    try {
+      const result = await releaseVault(vault);
+      setVault(result.vault);
+      setCertificate(result.certificate);
+      setActionMessage("Released privately to the beneficiary Pay Address (simulated transfer, Tier 1). Certificate generated below.");
+    } catch (e) {
+      setActionMessage(e instanceof Error ? e.message : "Release failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function reset() {
+    setVault(null);
+    setCertificate(null);
+    setActionMessage(null);
+    setFormError(null);
+  }
+
+  return (
+    <section className="card flagship" aria-labelledby="qi-heading">
+      <p className="eyebrow">Flagship · the hardest door</p>
+      <h2 id="qi-heading">Quiet Inheritance</h2>
+      <p className="lead">
+        Seal funds for someone you love. Check in to prove you are alive. If
+        you stop checking in, guardians confirm without seeing your wealth,
+        and funds release privately with proof.
+      </p>
+
+      {!vault && (
+        <div>
+          <h3>Step 1 · Seal a vault</h3>
+          <div className="grid2">
+            <div>
+              <label className="label" htmlFor="qi-asset">Asset</label>
+              <select id="qi-asset" value={asset} onChange={(e) => setAsset(e.target.value)}>
+                <option>USDT</option>
+                <option>USDC</option>
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="qi-amount">Amount (demo)</label>
+              <input id="qi-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+          </div>
+          <label className="label" htmlFor="qi-beneficiary">Beneficiary Pay Address (real, SDK-validated)</label>
+          <textarea
+            id="qi-beneficiary"
+            rows={3}
+            value={beneficiary}
+            onChange={(e) => setBeneficiary(e.target.value)}
+            placeholder="Generate one, or paste a Pay Address…"
+          />
+          <div className="row">
+            <button className="btn" onClick={handleGenerateBeneficiary} disabled={busy !== null}>
+              {busy === "beneficiary" ? "Generating…" : "Generate beneficiary address"}
+            </button>
+          </div>
+          <label className="label" htmlFor="qi-interval">Check-in interval</label>
+          <select id="qi-interval" value={intervalDays} onChange={(e) => setIntervalDays(Number(e.target.value))}>
+            <option value={30}>Every 30 days</option>
+            <option value={90}>Every 90 days</option>
+            <option value={180}>Every 180 days</option>
+          </select>
+          <p className="muted">Guardians: 2 of 3 must confirm. Grace period: 14 days. You can cancel anytime.</p>
+          {formError && <p className="state error" role="alert">{formError}</p>}
+          <button className="btn primary" onClick={handleSeal} disabled={busy !== null}>
+            {busy === "sealing" ? "Sealing vault…" : "Seal vault (simulated deposit)"}
+          </button>
+          <p className="muted small">Guided simulation. No wallet, no real funds. The Pay Address is real; the deposit is simulated until Tier 2 endpoint access.</p>
+        </div>
+      )}
+
+      {vault && (
+        <div>
+          <div className="statusbar" role="status">
+            <strong>Status: {vault.status}</strong>
+            <span>
+              {vault.amount.toLocaleString()} {vault.asset} → {truncateMiddle(vault.beneficiaryAddress, 8)}
+            </span>
+            <span>
+              {vault.status === "active" && `${daysRemaining(vault)} day(s) until check-in is due`}
+              {vault.status === "grace" && `Grace period: ${daysRemaining(vault)} day(s) left`}
+              {vault.status === "released" && "Released to beneficiary"}
+              {vault.status === "cancelled" && "Cancelled by owner"}
+            </span>
+          </div>
+
+          <h3>Step 2 · Prove you are alive, or let time pass</h3>
+          <div className="row">
+            <button className="btn primary" onClick={() => { setVault(ownerCheckIn(vault)); setActionMessage("Check-in recorded. Timer reset, guardian confirmations cleared."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
+              Owner check-in
+            </button>
+            <button className="btn" onClick={() => setVault(advanceDays(vault, 7))} disabled={vault.status === "released" || vault.status === "cancelled"}>
+              Demo: +7 days
+            </button>
+            <button className="btn" onClick={() => setVault(advanceDays(vault, 30))} disabled={vault.status === "released" || vault.status === "cancelled"}>
+              Demo: +30 days
+            </button>
+            <button className="btn danger" onClick={() => { setVault(cancelVault(vault)); setActionMessage("Vault cancelled by the owner. Nothing was released."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
+              Cancel vault
+            </button>
+          </div>
+          {vault.status === "grace" && (
+            <p className="state warn" role="status">
+              Check-in missed. Grace period is running and guardians have been alerted (simulated alert, Tier 1). If the owner returns now, check-in resets everything.
+            </p>
+          )}
+
+          <h3>Step 3 · Guardians confirm (they never see the amount)</h3>
+          <ul className="guardians">
+            {vault.guardians.map((g) => (
+              <li key={g.id}>
+                <span>{g.name}</span>
+                <button className="btn small" onClick={() => setVault(toggleGuardian(vault, g.id))} disabled={vault.status === "released" || vault.status === "cancelled"}>
+                  {g.confirmed ? "Confirmed ✓ (tap to undo)" : "Confirm missed check-in"}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">{confirmedCount(vault)} of {vault.threshold} required confirmations.</p>
+
+          <h3>Step 4 · Private release</h3>
+          {releaseCheck && !releaseCheck.ok && <p className="state warn" role="status">{releaseCheck.reason}</p>}
+          <button className="btn primary" onClick={handleRelease} disabled={busy !== null || vault.status === "released" || vault.status === "cancelled"}>
+            {busy === "releasing" ? "Releasing…" : "Release to beneficiary (simulated transfer)"}
+          </button>
+          {actionMessage && <p className="state ok" role="status">{actionMessage}</p>}
+
+          {certificate && (
+            <div className="certificate">
+              <h3>Release certificate</h3>
+              <dl className="keys">
+                <dt>Vault ID</dt><dd className="mono">{certificate.vaultId}</dd>
+                <dt>Beneficiary</dt><dd className="mono">{truncateMiddle(certificate.beneficiaryAddress, 12)}</dd>
+                <dt>Released</dt><dd>{certificate.amount.toLocaleString()} {certificate.asset}</dd>
+                <dt>Guardians</dt><dd>{certificate.guardiansConfirmed} of {certificate.threshold} confirmed</dd>
+                <dt>Time</dt><dd>{new Date(certificate.releasedAt).toLocaleString()}</dd>
+                <dt>SHA-256 digest</dt><dd className="mono">{truncateMiddle(certificate.digest, 16)}</dd>
+              </dl>
+              <p className="muted small">{certificate.note}</p>
+            </div>
+          )}
+
+          <button className="btn" onClick={reset}>Start over</button>
+        </div>
+      )}
+
+      <hr />
+      <h3>Who sees what</h3>
+      <div className="row" role="tablist" aria-label="Who sees what views">
+        {(Object.keys(VIEW_COPY) as View[]).map((v) => (
+          <button key={v} role="tab" aria-selected={view === v} className={`btn small ${view === v ? "primary" : ""}`} onClick={() => setView(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      <div className="viewbox">
+        <p><strong>{VIEW_COPY[view].title}:</strong> {VIEW_COPY[view].sees.join(" · ")}</p>
+        <p><strong>Hidden:</strong> {VIEW_COPY[view].hidden.join(" · ")}</p>
+      </div>
+    </section>
+  );
+}
