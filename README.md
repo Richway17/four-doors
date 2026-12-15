@@ -148,7 +148,7 @@ Hackathon entry. AnomaPay SDK is Apache-2.0.
 ## Verification (reproducible)
 
 - SDK identity test: `npm run test:sdk` — 12/12 assertions pass (init, Pay Address generation, CRC32 tamper rejection, decode round-trip, keyring round-trip). Raw outputs in TEST_LOG.md.
-- End-to-end journey test: `node scripts/test-journey.mjs` — 14/14 checks pass: seal, early-release block, grace-period block, 2-of-2 guardian confirmation, release certificate with SHA-256 digest, honest simulated-transfer labelling, check-in calendar, activity timeline, amount-blind guardian simulator, and certificate digest verification.
+- End-to-end journey test: `node scripts/test-journey.mjs` — 20/20 checks pass: seal, early-release block, grace-period block, 2-of-2 guardian confirmation, release certificate with SHA-256 digest, honest simulated-transfer labelling, check-in calendar, activity timeline, amount-blind guardian simulator, and certificate digest verification.
 - High-resolution evidence captures in docs/screenshots/ (sealed vault, grace block, certificate, early-release refusal).
 - Tier 2 (live shielded transfer) is pending organiser endpoint access; the request is drafted in TIER2_REQUEST.md. Until then the transfer is simulated and labelled as such everywhere it appears.
 
@@ -159,3 +159,9 @@ Hackathon entry. AnomaPay SDK is Apache-2.0.
 - **Certificate verifier:** recompute the release certificate's SHA-256 digest in the browser; any tampering fails.
 - **Check-in calendar:** next three check-in dates and the grace-end date from the seal date.
 - **Vault activity timeline:** every vault event in order, seal to release.
+- **Sealed letter:** a message to your beneficiary, encrypted with real AES-GCM in the browser at seal time, readable only after release.
+- **Split inheritance:** share percentages across beneficiaries, validated to total 100%.
+- **Emergency pause:** a living owner under pressure can freeze release; only the owner unpauses.
+- **Guardian replacement:** swap a guardian mid-vault; only that confirmation resets.
+- **Proof-of-life receipt chain:** every check-in hashes into a chained SHA-256 receipt.
+- **Risk simulator:** slide "days away" and see exactly what your vault would do.

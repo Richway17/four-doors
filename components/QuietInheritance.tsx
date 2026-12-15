@@ -12,7 +12,14 @@ import {
   daysRemaining,
   ownerCheckIn,
   releaseVault,
+  checkInReceipt,
+  openLetter,
+  replaceGuardian,
+  sealLetter,
+  setPaused,
+  simulateAbsence,
   toggleGuardian,
+  validateShares,
   verifyCertificate,
   type ReleaseCertificate,
   type Vault,
@@ -58,6 +65,13 @@ export default function QuietInheritance() {
   const [guardianSim, setGuardianSim] = useState<string | null>(null);
   const [verifyResult, setVerifyResult] = useState<string | null>(null);
   const [rehearsing, setRehearsing] = useState(false);
+  const [letter, setLetter] = useState("");
+  const [sealed, setSealed] = useState<{ cipherB64: string; key: CryptoKey } | null>(null);
+  const [openedLetter, setOpenedLetter] = useState<string | null>(null);
+  const [share2, setShare2] = useState(0);
+  const [receipt, setReceipt] = useState("genesis");
+  const [awayDays, setAwayDays] = useState(120);
+  const [simResult, setSimResult] = useState<string | null>(null);
   const log = (msg: string) =>
     setEvents((prev) => [...prev, `Day ${prev.length} · ${msg}`]);
 
@@ -83,6 +97,11 @@ export default function QuietInheritance() {
       setFormError("Enter an amount greater than zero.");
       return;
     }
+    const shares = validateShares([
+      { address: beneficiary.trim(), percent: 100 - share2 },
+      ...(share2 > 0 ? [{ address: "second-beneficiary", percent: share2 }] : []),
+    ]);
+    if (!shares.ok) { setFormError(shares.reason ?? "Invalid shares"); return; }
     setBusy("sealing");
     try {
       const check = await checkPayAddress(beneficiary);
@@ -95,6 +114,12 @@ export default function QuietInheritance() {
       await new Promise((r) => setTimeout(r, 700));
       setVault(createVault({ asset, amount: parsed, beneficiaryAddress: beneficiary.trim(), intervalDays }));
       setCertificate(null);
+      setOpenedLetter(null);
+      if (letter.trim()) {
+        setSealed(await sealLetter(letter.trim()));
+      } else {
+        setSealed(null);
+      }
       setEvents([]);
       log(`Vault sealed: ${parsed.toLocaleString()} ${asset}, check-in every ${intervalDays} days, 2-of-3 guardians.`);
       setActionMessage("Vault sealed (simulated shielded deposit, Tier 1). Beneficiary Pay Address is real and SDK-validated.");
@@ -112,6 +137,10 @@ export default function QuietInheritance() {
       setVault(result.vault);
       setCertificate(result.certificate);
       log("Funds released privately (simulated Tier 1). Certificate generated.");
+      if (sealed) {
+        setOpenedLetter(await openLetter(sealed.cipherB64, sealed.key));
+        log("Sealed letter decrypted for the beneficiary (AES-GCM).");
+      }
       setActionMessage("Released privately to the beneficiary Pay Address (simulated transfer, Tier 1). Certificate generated below.");
     } catch (e) {
       setActionMessage(e instanceof Error ? e.message : "Release failed");
@@ -213,6 +242,12 @@ export default function QuietInheritance() {
             <option value={180}>Every 180 days</option>
           </select>
           <p className="muted">Guardians: 2 of 3 must confirm. Grace period: 14 days. You can cancel anytime.</p>
+          <label className="label" htmlFor="qi-share2">Split inheritance: second beneficiary share (%)</label>
+          <input id="qi-share2" inputMode="numeric" value={share2} onChange={(e) => setShare2(Number(e.target.value) || 0)} />
+          <p className="muted small">0 means one beneficiary takes 100%. Example: 40 gives the second beneficiary 40% and the first 60%. Shares must total 100%.</p>
+          <label className="label" htmlFor="qi-letter">Sealed letter to your beneficiary (optional)</label>
+          <textarea id="qi-letter" rows={2} value={letter} onChange={(e) => setLetter(e.target.value)} placeholder="Words only they will read, after release…" />
+          <p className="muted small">Encrypted in your browser with AES-GCM at seal time. Nobody can read it before release, including us.</p>
           {formError && <p className="state error" role="alert">{formError}</p>}
           <button className="btn primary" onClick={handleSeal} disabled={busy !== null}>
             {busy === "sealing" ? "Sealing vault…" : "Seal vault (simulated deposit)"}
@@ -242,7 +277,7 @@ export default function QuietInheritance() {
 
           <h3>Step 2 · Prove you are alive, or let time pass</h3>
           <div className="row">
-            <button className="btn primary" onClick={() => { setVault(ownerCheckIn(vault)); log("Owner checked in. Timer reset, confirmations cleared."); setActionMessage("Check-in recorded. Timer reset, guardian confirmations cleared."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
+            <button className="btn primary" onClick={async () => { setVault(ownerCheckIn(vault)); const r = await checkInReceipt(receipt, new Date().toISOString()); setReceipt(r); log(`Owner checked in. Proof-of-life receipt ${r.slice(0, 12)}… chained to the previous receipt.`); setActionMessage("Check-in recorded. Timer reset, guardian confirmations cleared."); }} disabled={vault.status === "released" || vault.status === "cancelled"}>
               Owner check-in
             </button>
             <button className="btn" onClick={() => setVault(advanceDays(vault, 7))} disabled={vault.status === "released" || vault.status === "cancelled"}>
@@ -307,6 +342,35 @@ export default function QuietInheritance() {
                 <dt>SHA-256 digest</dt><dd className="mono">{truncateMiddle(certificate.digest, 16)}</dd>
               </dl>
               <p className="muted small">{certificate.note}</p>
+            </div>
+          )}
+
+          <h3>Safety controls</h3>
+          <div className="row">
+            <button className="btn danger" onClick={() => { setVault(setPaused(vault, !(vault as Vault & { paused?: boolean }).paused)); log((vault as Vault & { paused?: boolean }).paused ? "Owner unpaused the vault." : "Owner emergency-paused the vault. Release is frozen."); }}>
+              {(vault as Vault & { paused?: boolean }).paused ? "Unpause vault" : "Emergency pause"}
+            </button>
+            <button className="btn" onClick={() => { setVault(replaceGuardian(vault, "g3", "Guardian C (replacement: trusted neighbour)")); log("Guardian C replaced. The replacement starts unconfirmed."); }}>
+              Replace Guardian C
+            </button>
+          </div>
+          <p className="muted small">Emergency pause protects a living owner under pressure: even after grace and confirmations, nothing releases while paused. Replacing a guardian resets only that guardian's confirmation.</p>
+
+          <h3>Risk simulator: what if I disappear?</h3>
+          <label className="label" htmlFor="qi-away">Days away: {awayDays}</label>
+          <input id="qi-away" type="range" min={0} max={365} value={awayDays} onChange={(e) => setAwayDays(Number(e.target.value))} />
+          <div className="row">
+            <button className="btn" onClick={() => { const r = simulateAbsence(vault, awayDays); setSimResult(`After ${awayDays} days away: status ${r.status}, grace ${r.graceDaysElapsed} day(s) elapsed. ${r.explanation}`); }}>
+              Simulate absence
+            </button>
+          </div>
+          {simResult && <p className="state warn" role="status">{simResult}</p>}
+
+          {openedLetter && (
+            <div className="certificate">
+              <h3>Sealed letter, opened for the beneficiary</h3>
+              <p>{openedLetter}</p>
+              <p className="muted small">Decrypted with AES-GCM only after release. Before release it existed only as ciphertext.</p>
             </div>
           )}
 

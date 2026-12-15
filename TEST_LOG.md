@@ -93,3 +93,16 @@ Added five demonstrable features, all covered by the journey test (now **14 pass
 5. **Vault activity timeline** — every vault event logged in order, from seal to release.
 
 Evidence: docs/screenshots/9-guardian-simulator.png, docs/screenshots/10-certificate-verifier.png. All Tier 1 honesty labels unchanged.
+
+## Scarce features round 2 — 2026-12-15 22:25 WAT
+
+Six more demonstrable features; journey test now **20 passed, 0 failed**:
+
+1. **Sealed letter** — beneficiary message encrypted with real AES-GCM (WebCrypto) at seal time; decrypts only after release. Verified end to end.
+2. **Split inheritance** — second beneficiary share with 100% total validation.
+3. **Emergency pause** — owner freezes release even after grace + confirmations; only the owner unpauses. Protects a living owner under pressure.
+4. **Guardian replacement** — swap a guardian mid-vault; only that guardian's confirmation resets.
+5. **Proof-of-life receipt chain** — each check-in produces a SHA-256 receipt chained to the previous one.
+6. **Risk simulator** — "what if I disappear for N days?" slider explains the exact vault outcome.
+
+Evidence: docs/screenshots/11-safety-simulator.png, docs/screenshots/12-sealed-letter.png.

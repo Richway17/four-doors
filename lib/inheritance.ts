@@ -154,6 +154,9 @@ export type ReleaseCheck =
 
 /** Release is only possible after the grace period AND guardian threshold. */
 export function canRelease(vault: Vault): ReleaseCheck {
+  if ((vault as Vault & { paused?: boolean }).paused) {
+    return { ok: false, reason: "Release blocked. The owner has emergency-paused this vault. Only the owner can unpause." };
+  }
   if (vault.status === "released") {
     return { ok: false, reason: "This vault has already been released." };
   }
@@ -264,4 +267,67 @@ export function checkInCalendar(base: Date, intervalDays: number, count = 3) {
   }
   const graceEnd = new Date(due[0].getTime() + GRACE_DAYS * 86400000);
   return { due, graceEnd };
+}
+
+/* ---- Scarce features (2026-12-15) ---- */
+
+export interface BeneficiaryShare { address: string; percent: number }
+
+export function validateShares(shares: BeneficiaryShare[]): { ok: boolean; reason?: string } {
+  const total = shares.reduce((a, s) => a + s.percent, 0);
+  if (shares.some((s) => s.percent <= 0)) return { ok: false, reason: "Every share must be above zero." };
+  if (total !== 100) return { ok: false, reason: `Shares must total 100%. They total ${total}%.` };
+  return { ok: true };
+}
+
+/** Replace a guardian mid-vault. The replacement starts unconfirmed. */
+export function replaceGuardian(vault: Vault, guardianId: string, newName: string): Vault {
+  return {
+    ...vault,
+    guardians: vault.guardians.map((g) =>
+      g.id === guardianId ? { ...g, name: newName, confirmed: false } : g),
+  };
+}
+
+/** Emergency pause: a living owner under pressure can freeze release. */
+export function setPaused(vault: Vault, paused: boolean): Vault & { paused?: boolean } {
+  return { ...vault, paused } as Vault & { paused?: boolean };
+}
+
+/** A check-in receipt: real SHA-256 hash chained to the previous receipt. */
+export async function checkInReceipt(previousDigest: string, at: string): Promise<string> {
+  return sha256Hex(`four-doors-checkin|${previousDigest}|${at}`);
+}
+
+/** Sealed letter: real AES-GCM encryption in the browser (WebCrypto).
+ *  The key lives in app state for this demo and is used only at release;
+ *  in Tier 2 the key would be wrapped to the beneficiary Pay Address. */
+export async function sealLetter(plaintext: string): Promise<{ cipherB64: string; key: CryptoKey }> {
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plaintext));
+  const bytes = new Uint8Array(iv.length + cipher.byteLength);
+  bytes.set(iv, 0); bytes.set(new Uint8Array(cipher), iv.length);
+  return { cipherB64: btoa(String.fromCharCode(...bytes)), key };
+}
+
+export async function openLetter(cipherB64: string, key: CryptoKey): Promise<string> {
+  const bytes = Uint8Array.from(atob(cipherB64), (c) => c.charCodeAt(0));
+  const iv = bytes.slice(0, 12); const cipher = bytes.slice(12);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+  return new TextDecoder().decode(plain);
+}
+
+/** Risk simulator: what happens if the owner is away N days? */
+export function simulateAbsence(vault: Vault, daysAway: number) {
+  let v = advanceDays(vault, daysAway);
+  const check = canRelease(v);
+  return {
+    status: v.status,
+    graceDaysElapsed: v.graceDaysElapsed,
+    releasePossible: check.ok,
+    explanation: check.ok
+      ? "Release would be possible if guardians also confirm."
+      : check.reason,
+  };
 }
