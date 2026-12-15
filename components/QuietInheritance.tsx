@@ -72,6 +72,9 @@ export default function QuietInheritance() {
   const [receipt, setReceipt] = useState("genesis");
   const [awayDays, setAwayDays] = useState(120);
   const [simResult, setSimResult] = useState<string | null>(null);
+  const [savedVaults, setSavedVaults] = useState<Vault[]>([]);
+  const [claimAddr, setClaimAddr] = useState("");
+  const [claimResult, setClaimResult] = useState<string | null>(null);
   const log = (msg: string) =>
     setEvents((prev) => [...prev, `Day ${prev.length} · ${msg}`]);
 
@@ -112,7 +115,9 @@ export default function QuietInheritance() {
       // Simulated shielded deposit (Tier 1). The address above is real and
       // SDK-validated; the deposit itself needs Tier 2 endpoint access.
       await new Promise((r) => setTimeout(r, 700));
-      setVault(createVault({ asset, amount: parsed, beneficiaryAddress: beneficiary.trim(), intervalDays }));
+      const newVault = createVault({ asset, amount: parsed, beneficiaryAddress: beneficiary.trim(), intervalDays });
+      setVault(newVault);
+      setSavedVaults((prev) => [...prev, newVault]);
       setCertificate(null);
       setOpenedLetter(null);
       if (letter.trim()) {
@@ -395,6 +400,46 @@ export default function QuietInheritance() {
               <ol className="timeline">
                 {events.map((e, i) => (<li key={i}>{e}</li>))}
               </ol>
+            </div>
+          )}
+
+          {savedVaults.length > 1 && (
+            <div>
+              <h3>Your vaults ({savedVaults.length})</h3>
+              <ul className="guardians">
+                {savedVaults.map((v, i) => (
+                  <li key={i}>
+                    <span>Vault {i + 1}: {v.amount.toLocaleString()} {v.asset} · {v.status}</span>
+                    <button className="btn small" onClick={() => { setVault(v); log(`Switched to vault ${i + 1}.`); }}>Open</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <h3>Beneficiary claim checker</h3>
+          <p className="muted">A beneficiary pastes their Pay Address and learns only the status. Never the amount, until release.</p>
+          <div className="row">
+            <input aria-label="Beneficiary Pay Address for claim check" value={claimAddr} onChange={(e) => setClaimAddr(e.target.value)} placeholder="Paste beneficiary Pay Address…" style={{ flex: 1 }} />
+            <button className="btn" onClick={() => {
+              const match = savedVaults.find((v) => v.beneficiaryAddress === claimAddr.trim()) || (vault.beneficiaryAddress === claimAddr.trim() ? vault : null);
+              setClaimResult(match
+                ? `A vault exists for this address. Status: ${match.status}. ${match.status === "released" ? "Funds have been released; check the certificate." : "Nothing is claimable yet. The amount stays hidden until release."}`
+                : "No vault found for this Pay Address.");
+            }}>Check claim status</button>
+          </div>
+          {claimResult && <p className="state ok" role="status">{claimResult}</p>}
+
+          {certificate && (
+            <div className="row">
+              <button className="btn" onClick={() => {
+                const blob = new Blob([JSON.stringify(certificate, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `four-doors-certificate-${certificate.vaultId}.json`; a.click();
+                URL.revokeObjectURL(url);
+              }}>Download certificate (JSON)</button>
+              <button className="btn" onClick={() => window.print()}>Print certificate</button>
             </div>
           )}
 

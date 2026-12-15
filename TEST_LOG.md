@@ -106,3 +106,7 @@ Six more demonstrable features; journey test now **20 passed, 0 failed**:
 6. **Risk simulator** — "what if I disappear for N days?" slider explains the exact vault outcome.
 
 Evidence: docs/screenshots/11-safety-simulator.png, docs/screenshots/12-sealed-letter.png.
+
+## Round 3 features + final audit — 2026-12-15 22:35 WAT
+
+Added: multi-vault list with switching, beneficiary claim checker (status only, amount hidden until release), certificate JSON download and print. Journey test now **22 passed, 0 failed**. Final evidence audit written to FINAL_AUDIT.md: **90/100** internal score (technical 21/25 with 4 points withheld for Tier 2 live transfer; impact completes as tester quotes land; presentation completes when the demo video posts on Ridwan's go).

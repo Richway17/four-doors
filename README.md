@@ -148,7 +148,7 @@ Hackathon entry. AnomaPay SDK is Apache-2.0.
 ## Verification (reproducible)
 
 - SDK identity test: `npm run test:sdk` — 12/12 assertions pass (init, Pay Address generation, CRC32 tamper rejection, decode round-trip, keyring round-trip). Raw outputs in TEST_LOG.md.
-- End-to-end journey test: `node scripts/test-journey.mjs` — 20/20 checks pass: seal, early-release block, grace-period block, 2-of-2 guardian confirmation, release certificate with SHA-256 digest, honest simulated-transfer labelling, check-in calendar, activity timeline, amount-blind guardian simulator, and certificate digest verification.
+- End-to-end journey test: `node scripts/test-journey.mjs` — 22/22 checks pass: seal, early-release block, grace-period block, 2-of-2 guardian confirmation, release certificate with SHA-256 digest, honest simulated-transfer labelling, check-in calendar, activity timeline, amount-blind guardian simulator, and certificate digest verification.
 - High-resolution evidence captures in docs/screenshots/ (sealed vault, grace block, certificate, early-release refusal).
 - Tier 2 (live shielded transfer) is pending organiser endpoint access; the request is drafted in TIER2_REQUEST.md. Until then the transfer is simulated and labelled as such everywhere it appears.
 
@@ -165,3 +165,6 @@ Hackathon entry. AnomaPay SDK is Apache-2.0.
 - **Guardian replacement:** swap a guardian mid-vault; only that confirmation resets.
 - **Proof-of-life receipt chain:** every check-in hashes into a chained SHA-256 receipt.
 - **Risk simulator:** slide "days away" and see exactly what your vault would do.
+- **Multi-vault dashboard:** seal several vaults and switch between them.
+- **Beneficiary claim checker:** paste a Pay Address, learn only the status. The amount stays hidden until release.
+- **Certificate download:** export the release certificate as JSON or print it.
